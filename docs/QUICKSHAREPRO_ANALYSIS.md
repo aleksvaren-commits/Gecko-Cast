@@ -119,3 +119,54 @@ This supports a separation between AirPlay and Miracast stacks. It does not prov
 ## Scope and limitations
 
 This is static APK inspection. No runtime tracing, network capture, decompilation into a full source tree, or test of the SDK on another device was performed. Names and strings are evidence of compiled components and intended interfaces, not proof that each feature is enabled in the tested panel configuration.
+
+## 8. Additional DEX method and lifecycle trace (2026-12-24)
+
+A targeted DEX class-data and bytecode inspection was performed for AirPlayActivity and BzAirplayWrapper. This is a method-level static trace, not a full source decompilation.
+
+### JNI bridge loading and native API signatures
+
+BzAirplayWrapper loads two libraries in its class initializer, in this order:
+
+- System.loadLibrary("airplay_sdk")
+- System.loadLibrary("BzAirplay-lib")
+
+Native method declarations recovered from DEX:
+
+- nativeStartAirplayServer(String, String, boolean, boolean, boolean, String, boolean, boolean, boolean, int, boolean, boolean, String): void
+- nativeStopAirplayServer(): void
+- nativeOpenAirplayDiscoverable() / nativeCloseAirplayDiscoverable()
+- nativeStartAirplayP2PServer(String, String, String, boolean, byte[], int, boolean): boolean
+- nativeStopAirplayP2PServer(): boolean
+- nativeUpdateServerName(String), nativeUpdateAuthPassword(String)
+- nativeStartAuth(String), nativeStopAuth(), nativeOpenAuthorize(boolean)
+- nativeUpdateP2pState(byte[], int, boolean), nativeSetAirplayDirectParameter(byte[], int)
+
+The large argument list of nativeStartAirplayServer has not been semantically decoded; assigning names or meanings to those booleans and strings would be speculation.
+
+### Callback contract visible in DEX
+
+The wrapper declares Java callbacks for:
+
+- Video mirror start / frame / stop: onVideoMirrorStart(String), onVideoMirrorFrame(String, byte[], int, long), onVideoMirrorStop(String).
+- Audio mirror start / frame / stop and audio processing: onAudioMirrorStart(String), onAudioMirrorFrame(String, byte[], int, long), onAudioMirrorStop(String), onAudioProcess(String, byte[], int, long, int).
+- Client connection and authentication: onAirplayPushConnect(String), onAirplayPushDisconnect(String), onAirplayClientAuthRequestConnecting(String), onAirplayClientAuthRequestStart(String), onAirplayClientAuthRequestTimeout(String).
+- PIN pairing: onPairPinning(String, String), onPairPinSuccess(String, String), onPairPinFail(String, String).
+- Receiver capability negotiation: onAirplayRequestReceiverAbility(String) returns an AirplayAbilityInfo object with integer resolution, orientation and video-FPS fields; onAirplayRequestPushAbility(String) returns an integer.
+
+The video-frame callback delegates to an internal Java handler after a client check. Start and stop callbacks notify internal handlers. The exact internal handler implementations are obfuscated and have not yet been mapped end-to-end.
+
+### Activity lifecycle
+
+AirPlayActivity is a per-session UI component, not the native server bootstrap:
+
+- onCreate reads an intent bundle named data_bundle, then the ipAddr string, resolves a sender-device object and attaches the session's video view.
+- onStart registers the activity with EventBus.
+- onStop unregisters it, performs session/device cleanup and finishes the activity.
+- Device-state and AirPlay-mode events replace or configure the active video view. A separate URL event is passed to VideoPlayerView.setUrl.
+
+This confirms that the visible activity is downstream of receiver/server callbacks. The native server lifecycle must be traced in the service/application layer rather than inferred from AirPlayActivity.
+
+### Important correction to the implementation model
+
+QuickSharePro's AirPlay path is not just a generic MediaCodec Surface receiver. DEX evidence shows distinct mirror-frame callbacks and a separate URL/video-player path. The exact decoder/rendering chain for mirror frames remains unresolved. Do not assume that libopenGlDisplay.so or the Miracast decoder path is used by AirPlay.
