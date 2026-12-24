@@ -63,3 +63,15 @@ UxPlay is an actively developed Unix-like AirPlay mirror/audio receiver and a ke
 ## Source inspection versus inference
 
 The feature list and build settings above are claims from the candidate repositories as inspected on 2026-12-24. The A311D2 compatibility assessment is a hypothesis based on the Android/ARM64 build design, not a successful target-device test. No APK from these repositories has yet been installed on the Geckotouch panel.
+
+## Native integration details verified in the Android candidate
+
+A source-level inspection of the Android candidate's CMake, JNI bridge, service and discovery classes clarifies its runtime design:
+
+1. AirPlayService is a foreground-capable LifecycleService. It creates a native server context through NativeBridge.nativeInit(), configures the audio/video capabilities and display dimensions, then starts the native HTTP/RTSP listener through NativeBridge.nativeStart().
+2. The native bridge is not a thin wrapper around an external executable: it links UxPlay's RAOP/AirPlay C sources into one Android shared library and forwards media callbacks through JNI.
+3. Video packets are passed to the Android callback and fed into a dedicated VideoRenderer; audio packets are sent into a native audio engine. The source includes MediaCodec integration for video and Oboe/FFmpeg audio paths.
+4. The Android DNS-SD shim builds the AirPlay and RAOP TXT records, while Kotlin's NsdManager registers _airplay._tcp and _raop._tcp. NsdServiceManager acquires a Wi-Fi multicast lock. This design does not rely on QuickSharePro's /dev/socket/mdnsd vendor socket.
+5. The service keeps receiver state, connection count, playback state and renderer state separate from the Compose UI. This is a useful reference for keeping Gecko Cast's protocol adapter independent of the UI.
+
+This reduces one known integration risk: we do not need to reproduce the vendor mdnsd socket behavior to try the candidate on Android. It does not prove that the target firmware's NsdManager implementation will advertise correctly; that remains a panel test.
