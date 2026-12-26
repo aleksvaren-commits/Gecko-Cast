@@ -75,3 +75,35 @@ A source-level inspection of the Android candidate's CMake, JNI bridge, service 
 5. The service keeps receiver state, connection count, playback state and renderer state separate from the Compose UI. This is a useful reference for keeping Gecko Cast's protocol adapter independent of the UI.
 
 This reduces one known integration risk: we do not need to reproduce the vendor mdnsd socket behavior to try the candidate on Android. It does not prove that the target firmware's NsdManager implementation will advertise correctly; that remains a panel test.
+
+## Approved direction — GPL-3.0 candidate
+
+Decision recorded on 2026-12-27: the project owner approved publishing Gecko Cast source code, so GPL-3.0 is acceptable as a project direction. The selected technical candidate is jqssun/android-airplay-server.
+
+Pinned upstream revision for reproducible evaluation:
+- Commit: `a46cca0a6a1274e9e33c0e750f0f1c1eb1d881ea`
+- Date: 2026-10-19
+- License: GPL-3.0-only as declared by the upstream project.
+
+The upstream README describes an Android AirPlay receiver based on UxPlay, with JNI, MediaCodec video rendering to SurfaceView, AAC/ALAC audio paths, optional PIN and same-subnet discovery. DRM-protected content is explicitly outside its stated support. These are upstream feature claims; none is yet validated on the A311D2 panel.
+
+### Integration sequence
+
+1. Build the pinned upstream project independently for ARM64; keep Gecko Cast's existing shell build separate because the upstream project uses a newer AGP / compile SDK / native build configuration.
+2. Install the candidate alongside Quick Share on an A311D2 Android 14 panel.
+3. Test iPhone discovery on the same subnet, initial connection, home-screen mirroring, ordinary non-DRM video, audio, disconnect/reconnect and a 30-minute continuous session.
+4. Capture logs and measure decoder selection, resolution, frame pacing, latency, CPU/RAM use and thermal behavior.
+5. After the candidate passes, adapt its receiver service and renderer behind Gecko Cast's protocol-adapter boundary and replace the candidate app identity/UI.
+6. Keep Miracast as a separate protocol adapter and feasibility track.
+
+### Release and license checklist
+
+Before distributing a Gecko Cast APK containing this implementation:
+- Publish the corresponding source for the covered combined/modified work under GPLv3.
+- Preserve upstream copyright and attribution notices and include the full GPL-3.0 license text.
+- Audit UxPlay, FFmpeg build configuration, libplist, OpenSSL-related code and all other transitive dependencies separately; their obligations may differ.
+- Record exact upstream commits and local patches in the repository.
+- Review whether the intended product distribution triggers additional GPLv3 requirements, including installation information for consumer products. Obtain legal review before commercial deployment.
+
+The GPL decision is an engineering direction, not a legal opinion. No proprietary QuickSharePro library or code is to be copied into Gecko Cast.
+
