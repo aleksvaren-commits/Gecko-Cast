@@ -63,9 +63,11 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Adapt candidate SDK level to available Android SDK
+      - name: Adapt candidate SDK level and API 37 permission references
         working-directory: third_party/android-airplay-server
-        run: sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' app/build.gradle.kts
+        run: |
+          sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/' app/build.gradle.kts
+          find app/src/main/kotlin -name '*.kt' -exec sed -i 's/Build.VERSION_CODES.CINNAMON_BUN/37/g; s/Manifest.permission.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' {} +
       - name: Build pinned AirPlay receiver
         working-directory: third_party/android-airplay-server
         run: ./gradlew --no-daemon assembleDebug
