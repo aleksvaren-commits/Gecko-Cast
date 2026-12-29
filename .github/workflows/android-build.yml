@@ -1,7 +1,7 @@
-name: Android Debug Build
+name: Gecko Cast Android Build # branded icon validation
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/airplay-gpl-integration ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -33,7 +33,52 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: gecko-cast-debug
+          name: gecko-cast-shell-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  airplay-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Gecko Cast
+        uses: actions/checkout@v4
+      - name: Checkout pinned AirPlay receiver and submodules
+        uses: actions/checkout@v4
+        with:
+          repository: jqssun/android-airplay-server
+          ref: a46cca0a6a1274e9e33c0e750f0f1c1eb1d881ea
+          path: third_party/android-airplay-server
+          submodules: recursive
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK and native build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Apply Gecko Cast branding, palette and API compatibility patch
+        run: bash scripts/prepare-airplay.sh third_party/android-airplay-server
+      - name: Build branded Gecko Cast AirPlay receiver
+        working-directory: third_party/android-airplay-server
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Verify branded APK identity
+        working-directory: third_party/android-airplay-server
+        run: |
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.geckotouch.cast'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "application-label:'Gecko Cast'"
+      - name: Upload Gecko Cast AirPlay APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gecko-cast-airplay-debug
+          path: third_party/android-airplay-server/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
