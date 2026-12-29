@@ -5,12 +5,13 @@ ROOT="${1:-third_party/android-airplay-server}"
 GRADLE_FILE="$ROOT/app/build.gradle.kts"
 STRINGS_FILE="$ROOT/app/src/main/res/values/strings.xml"
 THEME_FILE="$ROOT/app/src/main/kotlin/io/github/jqssun/airplay/ui/theme/Theme.kt"
+MAIN_SCREEN_FILE="$ROOT/app/src/main/kotlin/io/github/jqssun/airplay/ui/MainScreen.kt"
 
-python3 - "$GRADLE_FILE" "$STRINGS_FILE" "$THEME_FILE" <<'PY'
+python3 - "$GRADLE_FILE" "$STRINGS_FILE" "$THEME_FILE" "$MAIN_SCREEN_FILE" <<'PY'
 from pathlib import Path
 import sys
 
-gradle_path, strings_path, theme_path = map(Path, sys.argv[1:4])
+gradle_path, strings_path, theme_path, main_screen_path = map(Path, sys.argv[1:5])
 
 gradle = gradle_path.read_text()
 gradle = gradle.replace("compileSdk = 37", "compileSdk = 36")
@@ -44,11 +45,7 @@ theme = theme_path.read_text()
 old_import = "import androidx.compose.material3.MaterialTheme\n"
 if old_import not in theme:
     raise SystemExit("Theme import anchor not found")
-theme = theme.replace(
-    old_import,
-    old_import + "import androidx.compose.ui.graphics.Color\n",
-    1,
-)
+theme = theme.replace(old_import, old_import + "import androidx.compose.ui.graphics.Color\n", 1)
 start = theme.index("@Composable\nfun AirPlayTheme(")
 theme = theme[:start] + """private val GeckoCastDarkColors = darkColorScheme(
     primary = Color(0xFF60D812),
@@ -70,15 +67,14 @@ fun AirPlayTheme(
 }
 """
 theme_path.write_text(theme)
-PY
 
-find "$ROOT/app/src/main/kotlin" -name '*.kt' -exec sed -i \
-  -e 's/Build.VERSION_CODES.CINNAMON_BUN/37/g' \
-  -e 's/Manifest.permission.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' {} +
-
-
-main_screen_path = Path(sys.argv[1]).parent / "ui" / "MainScreen.kt"
 main_screen = main_screen_path.read_text()
+old_import = "import androidx.compose.ui.unit.dp\n"
+if old_import not in main_screen:
+    raise SystemExit("MainScreen dp import anchor not found")
+if "import androidx.compose.ui.unit.sp" not in main_screen:
+    main_screen = main_screen.replace(old_import, old_import + "import androidx.compose.ui.unit.sp\n", 1)
+
 old_idle = """                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             imageVector = if (connections > 0) Icons.Default.CastConnected else Icons.Default.Cast,
@@ -130,7 +126,7 @@ new_idle = """                    Column(
                         Text(
                             text = if (grant) stringResource(R.string.local_network_desc) else when (state) {
                                 ServerState.STOPPED -> stringResource(R.string.server_stopped)
-                                ServerState.RUNNING -> if (connections > 0) stringResource(R.string.waiting_for_playback) else stringResource(R.string.waiting_for_connection)
+                                ServerState.RUNNING -> stringResource(R.string.waiting_for_connection)
                                 ServerState.ERROR -> stringResource(R.string.error_starting_server)
                             },
                             style = MaterialTheme.typography.titleLarge,
@@ -187,5 +183,10 @@ if old_idle not in main_screen:
     raise SystemExit("Idle screen source block did not match; refusing to patch")
 main_screen = main_screen.replace(old_idle, new_idle, 1)
 main_screen_path.write_text(main_screen)
+PY
 
-echo "Prepared Gecko Cast branded AirPlay receiver."
+find "$ROOT/app/src/main/kotlin" -name '*.kt' -exec sed -i \
+  -e 's/Build.VERSION_CODES.CINNAMON_BUN/37/g' \
+  -e 's/Manifest.permission.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' {} +
+
+echo "Prepared Gecko Cast branded AirPlay receiver and waiting screen."
