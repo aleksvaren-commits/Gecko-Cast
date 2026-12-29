@@ -1,4 +1,4 @@
-name: Gecko Cast Android Build
+name: Gecko Cast Android Build # branded icon validation
 on:
   push:
     branches: [ main, feature/airplay-gpl-integration ]
