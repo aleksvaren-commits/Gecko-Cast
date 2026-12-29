@@ -63,7 +63,7 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Apply Gecko Cast branding and API compatibility patch
+      - name: Apply Gecko Cast branding, palette and API compatibility patch
         run: bash scripts/prepare-airplay.sh third_party/android-airplay-server
       - name: Build branded Gecko Cast AirPlay receiver
         working-directory: third_party/android-airplay-server
