@@ -189,4 +189,28 @@ find "$ROOT/app/src/main/kotlin" -name '*.kt' -exec sed -i \
   -e 's/Build.VERSION_CODES.CINNAMON_BUN/37/g' \
   -e 's/Manifest.permission.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' {} +
 
+mkdir -p "$ROOT/app/src/main/res/drawable"
+cat > "$ROOT/app/src/main/res/drawable/ic_gecko_cast.xml" <<'XML'
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:fillColor="#032314" android:pathData="M0,0h512v512h-512z"/>
+    <path android:fillColor="#60D812" android:pathData="M86,340c-40,-18 -57,-56 -39,-91c8,-16 24,-28 43,-31c-5,34 7,57 34,68c20,8 42,3 57,-12c16,-16 18,-39 8,-59c-8,-17 -23,-28 -42,-31c21,-38 62,-57 103,-49c49,10 80,54 76,103c-3,36 -23,66 -55,81c-25,12 -52,13 -78,3c-27,31 -68,39 -107,18z"/>
+    <path android:fillColor="#032314" android:pathData="M139,221a30,30 0,1 0,60 0a30,30 0,1 0,-60 0"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M153,211a9,9 0,1 0,18 0a9,9 0,1 0,-18 0"/>
+    <path android:fillColor="#032314" android:pathData="M222,221a30,30 0,1 0,60 0a30,30 0,1 0,-60 0"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M236,211a9,9 0,1 0,18 0a9,9 0,1 0,-18 0"/>
+    <path android:fillColor="#F4A51C" android:pathData="M180,145c20,-16 53,-16 73,0c-17,7 -42,8 -73,0z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M342,116h92v62h-16v-46h-60v46h-16z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M348,201c18,-18 48,-18 66,0l-11,11c-12,-12 -32,-12 -44,0z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M365,222c9,-9 23,-9 32,0l-11,11c-3,-3 -7,-3 -10,0z"/>
+    <path android:fillColor="#60D812" android:pathData="M376,246a8,8 0,1 0,16 0a8,8 0,1 0,-16 0"/>
+    <path android:fillColor="#60D812" android:pathData="M150,376c43,23 99,23 142,0l-12,31c-39,19 -82,19 -121,0z"/>
+</vector>
+XML
+sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@drawable/ic_gecko_cast"|' "$ROOT/app/src/main/AndroidManifest.xml"
+sed -i 's|android:roundIcon="@mipmap/ic_launcher_round"|android:roundIcon="@drawable/ic_gecko_cast"|' "$ROOT/app/src/main/AndroidManifest.xml"
+
 echo "Prepared Gecko Cast branded AirPlay receiver and waiting screen."
