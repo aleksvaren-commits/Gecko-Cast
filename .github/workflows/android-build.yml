@@ -1,4 +1,4 @@
-name: Android Debug Build
+name: Gecko Cast Android Build
 on:
   push:
     branches: [ main, feature/airplay-gpl-integration ]
