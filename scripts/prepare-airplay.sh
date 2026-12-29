@@ -76,4 +76,116 @@ find "$ROOT/app/src/main/kotlin" -name '*.kt' -exec sed -i \
   -e 's/Build.VERSION_CODES.CINNAMON_BUN/37/g' \
   -e 's/Manifest.permission.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' {} +
 
+
+main_screen_path = Path(sys.argv[1]).parent / "ui" / "MainScreen.kt"
+main_screen = main_screen_path.read_text()
+old_idle = """                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = if (connections > 0) Icons.Default.CastConnected else Icons.Default.Cast,
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = if (grant) stringResource(R.string.local_network_desc) else when (state) {
+                                ServerState.STOPPED -> stringResource(R.string.server_stopped)
+                                ServerState.RUNNING -> stringResource(R.string.waiting_for_connection)
+                                ServerState.ERROR -> stringResource(R.string.error_starting_server)
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 24.dp)
+                        )
+                    }"""
+new_idle = """                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(112.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF60D812).copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Cast,
+                                contentDescription = null,
+                                modifier = Modifier.size(64.dp),
+                                tint = Color(0xFF60D812)
+                            )
+                        }
+                        Spacer(Modifier.height(22.dp))
+                        Text(
+                            text = "GECKO CAST",
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            letterSpacing = 2.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = if (grant) stringResource(R.string.local_network_desc) else when (state) {
+                                ServerState.STOPPED -> stringResource(R.string.server_stopped)
+                                ServerState.RUNNING -> if (connections > 0) stringResource(R.string.waiting_for_playback) else stringResource(R.string.waiting_for_connection)
+                                ServerState.ERROR -> stringResource(R.string.error_starting_server)
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(18.dp))
+                        Surface(
+                            color = Color(0xFF60D812).copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier.size(9.dp).clip(CircleShape)
+                                        .background(if (state == ServerState.RUNNING && !grant) Color(0xFF60D812) else MaterialTheme.colorScheme.error)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = if (state == ServerState.RUNNING && !grant) "AIRPLAY ГОТОВ" else "ПРОВЕРЬТЕ СОСТОЯНИЕ ПРИЁМНИКА",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(28.dp))
+                        Text(
+                            text = "КАК ПОДКЛЮЧИТЬСЯ",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            letterSpacing = 1.5.sp
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "На iPhone или iPad откройте «Повтор экрана» и выберите эту панель.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.widthIn(max = 680.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Устройство: $serverName",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                            textAlign = TextAlign.Center
+                        )
+                    }"""
+if old_idle not in main_screen:
+    raise SystemExit("Idle screen source block did not match; refusing to patch")
+main_screen = main_screen.replace(old_idle, new_idle, 1)
+main_screen_path.write_text(main_screen)
+
 echo "Prepared Gecko Cast branded AirPlay receiver."
