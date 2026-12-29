@@ -46,7 +46,7 @@ if old_import not in theme:
     raise SystemExit("Theme import anchor not found")
 theme = theme.replace(
     old_import,
-    old_import + "import androidx.compose.material3.darkColorScheme\nimport androidx.compose.ui.graphics.Color\n",
+    old_import + "import androidx.compose.ui.graphics.Color\n",
     1,
 )
 start = theme.index("@Composable\nfun AirPlayTheme(")
