@@ -1,32 +1,40 @@
 # Gecko Cast
 
-Lightweight wireless display receiver for Geckotouch interactive panels.
+Gecko Cast is the Geckotouch-branded wireless screen receiver for interactive panels.
 
-## Project goal
+## Current implementation
 
-Replace the existing Quick Share receiver workflow with a Geckotouch-owned receiver application for wireless screen casting to the panel.
+The first working receiver path is AirPlay. The project builds a pinned GPL-3.0 Android AirPlay receiver as the Gecko Cast application:
+- Android application ID: `com.geckotouch.cast`
+- Launcher label: `Gecko Cast`
+- Native AirPlay receiver, discovery, video and audio pipeline are retained from the pinned upstream implementation.
+- The receiver has been manually tested on a Geckotouch panel: an iPhone successfully discovered the receiver and mirrored content. This is an initial device proof, not a complete release acceptance test.
+
+The previous standalone Gecko Cast shell is still built separately by CI for development comparison. The branded AirPlay APK is the current device-test target.
 
 ## Target hardware
 
 - SoC: Amlogic A311D2
 - Memory: 8 GB RAM
 - Storage: 128 GB
-- OS: Android 14
-- Mainboard: C.A1516.61 (board specification supplied; exact Wi-Fi module variant is not yet confirmed)
+- OS baseline: Android 14
+- Mainboard: C.A1516.61
+- Exact installed Wi-Fi module and driver: not yet confirmed.
 
 ## Target source devices
 
-- Windows 10/11: native connection through **Win + K** using Miracast.
-- iPhone/iPad: AirPlay screen mirroring.
-- Android: supported native wireless-display protocol(s); compatibility depends on the source device and receiver implementation.
+- iPhone/iPad: AirPlay screen mirroring — working on the test panel.
+- Windows 10/11: Miracast receiver through Win + K — not implemented / not yet proven.
+- Android: protocol support depends on source-device vendor and must be tested separately.
 
-## Current engineering priorities
+## Engineering priorities
 
-1. Inspect the factory firmware and identify the actual Wi-Fi chipset, driver capabilities, media codecs and relevant system services.
-2. Prove Miracast Sink / Wi-Fi Direct feasibility on the target Android 14 build.
-3. Prove AirPlay receiver feasibility.
-4. Evaluate Android source-device compatibility.
-5. Integrate proven receivers into one lightweight panel application.
+1. Preserve the working AirPlay receiver and maintain it as the first Gecko Cast protocol adapter.
+2. Replace remaining upstream visual identity with Geckotouch branding and a panel-first waiting screen.
+3. Validate AirPlay stability, reconnect, sleep/wake, audio and long-running sessions on target panels.
+4. Identify the installed Wi-Fi module, driver and Android framework support.
+5. Investigate Miracast Sink / Wi-Fi Direct feasibility for Windows.
+6. Evaluate Android source-device compatibility without claiming universal support.
 
 ## Important constraints
 
@@ -34,19 +42,17 @@ Replace the existing Quick Share receiver workflow with a Geckotouch-owned recei
 - Local-network operation is preferred; internet access must not be required for core casting.
 - A Wi-Fi hotspot does not by itself provide Miracast. Miracast commonly relies on Wi-Fi Direct / P2P and driver support.
 - AirPlay, Miracast and Google Cast are different protocols. Support for one does not imply support for the others.
-- Do not remove or replace the factory receiver until Gecko Cast passes device-level acceptance tests.
-- Do not commit factory firmware, proprietary binaries, credentials, signing keys or other large/private artifacts to this repository.
+- Keep the factory receiver available until Gecko Cast passes device-level acceptance tests.
+- Do not commit factory firmware, proprietary binaries, credentials, signing keys or private artifacts to this repository.
 
-## Repository layout
+## Licensing
 
-```text
-docs/       Product requirements, architecture, hardware notes and roadmap
-android/    Android receiver application (planned)
-receiver/   Protocol receiver modules (planned)
-tests/      Test plans and compatibility notes
-.github/    CI workflows (planned)
-```
+The AirPlay receiver is based on a pinned GPL-3.0 upstream project and its dependencies. Preserve required license texts, notices, source availability and corresponding-source obligations for distributed builds. Review the complete dependency/license inventory before commercial distribution.
 
-## Status
+## Build
 
-Project foundation and technical discovery. No protocol compatibility is claimed until it is demonstrated on the target panel and documented in test results.
+The GitHub Actions workflow builds:
+- `gecko-cast-airplay-debug` — branded Gecko Cast AirPlay receiver APK (current device-test target).
+- `gecko-cast-shell-debug` — legacy UI shell build, retained temporarily for comparison.
+
+See [Development](docs/DEVELOPMENT.md) for compatibility and validation policy.
