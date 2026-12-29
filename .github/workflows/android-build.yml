@@ -63,12 +63,8 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Adapt candidate SDK level and API 37 permission references
-        working-directory: third_party/android-airplay-server
-        run: |
-          sed -i 's/compileSdk = 37/compileSdk = 36/; s/targetSdk = 37/targetSdk = 36/; s/applicationId = "io.github.jqssun.airplay"/applicationId = "com.geckotouch.cast"/' app/build.gradle.kts
-          sed -i 's#<string name="app_name">AirPlay Server</string>#<string name="app_name">Gecko Cast</string>#; s#<string name="notification_channel">AirPlay Service</string>#<string name="notification_channel">Gecko Cast</string>#; s#<string name="notification_title">AirPlay Server Running</string>#<string name="notification_title">Gecko Cast is running</string>#' app/src/main/res/values/strings.xml
-          find app/src/main/kotlin -name '*.kt' -exec sed -i 's/Build.VERSION_CODES.CINNAMON_BUN/37/g; s/Manifest.permission.ACCESS_LOCAL_NETWORK/"android.permission.ACCESS_LOCAL_NETWORK"/g' {} +
+      - name: Apply Gecko Cast branding and API compatibility patch
+        run: bash scripts/prepare-airplay.sh third_party/android-airplay-server
       - name: Build branded Gecko Cast AirPlay receiver
         working-directory: third_party/android-airplay-server
         run: ./gradlew --no-daemon assembleDebug
